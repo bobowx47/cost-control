@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生产成本管控系统 · 网页版</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="manifest.js"></script>
+<script src="overview.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#070d18;--panel:#0e1729;--panel2:#111d33;--line:#1d3a5c;
+  --cyan:#00e5ff;--green:#00ff9d;--amber:#ffb020;--red:#ff4d6a;
+  --txt:#d8e8f5;--muted:#6f8bab;--purple:#a06bff;
+}
+html,body{height:100%}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);overflow:hidden;
+  background-image:radial-gradient(ellipse at 50% 0%,#0d2340 0%,#070d18 60%)}
+.app{display:flex;height:100vh}
+
+/* 侧栏 */
+.sidebar{width:230px;flex-shrink:0;background:linear-gradient(180deg,#0a1526,#070d18);
+  border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:10}
+.brand{padding:18px 16px 14px;border-bottom:1px solid var(--line)}
+.brand .logo{display:flex;align-items:center;gap:9px}
+.brand .mark{width:32px;height:32px;border:2px solid var(--cyan);border-radius:6px;display:flex;
+  align-items:center;justify-content:center;color:var(--cyan);font-weight:bold;font-size:14px;
+  box-shadow:0 0 14px rgba(0,229,255,.3)}
+.brand h1{font-size:14px;font-weight:600;color:#fff;line-height:1.35}
+.brand .sub{font-size:9px;color:var(--muted);margin-top:5px;letter-spacing:1.5px}
+.searchbox{padding:10px 12px;border-bottom:1px solid var(--line)}
+.searchbox input{width:100%;background:#0a1424;border:1px solid var(--line);border-radius:6px;
+  padding:7px 10px;color:var(--txt);font-size:12px;outline:none}
+.searchbox input:focus{border-color:var(--cyan)}
+.searchbox input::placeholder{color:#4a6180}
+.nav{flex:1;overflow-y:auto;padding:8px 0}
+.nav::-webkit-scrollbar,.content::-webkit-scrollbar,.tblwrap::-webkit-scrollbar{width:7px;height:7px}
+.nav::-webkit-scrollbar-thumb,.content::-webkit-scrollbar-thumb,.tblwrap::-webkit-scrollbar-thumb{background:#1d3a5c;border-radius:4px}
+.nav .group{margin-bottom:2px}
+.nav .g-title{display:flex;align-items:center;gap:9px;padding:9px 14px;font-size:12.5px;color:#a9c0d8;
+  cursor:pointer;transition:.15s;border-left:3px solid transparent;user-select:none}
+.nav .g-title:hover{background:rgba(0,229,255,.05);color:#fff}
+.nav .g-title .ic{width:18px;text-align:center;font-size:14px}
+.nav .g-title .cnt{margin-left:auto;font-size:10px;color:#4a6180;background:#0a1424;padding:1px 6px;border-radius:10px}
+.nav .g-title .caret{margin-left:2px;font-size:9px;color:#4a6180;transition:.2s}
+.nav .group.open .g-title .caret{transform:rotate(90deg)}
+.nav .group.open .g-title{color:var(--cyan)}
+.nav .items{display:none;padding:2px 0 6px}
+.nav .group.open .items{display:block}
+.nav .item{padding:6px 14px 6px 40px;font-size:11.5px;color:#7f99b5;cursor:pointer;transition:.15s;
+  display:flex;align-items:center;gap:6px}
+.nav .item:hover{color:var(--cyan);background:rgba(0,229,255,.05)}
+.nav .item.active{color:var(--cyan);background:linear-gradient(90deg,rgba(0,229,255,.13),transparent);
+  border-left:2px solid var(--cyan);margin-left:-2px}
+.nav .item .tid{font-size:9px;color:#3c5876;min-width:22px}
+.home-item{padding:9px 14px;font-size:12.5px;color:#a9c0d8;cursor:pointer;display:flex;align-items:center;gap:9px;
+  border-bottom:1px solid rgba(29,58,92,.5)}
+.home-item:hover{color:var(--cyan);background:rgba(0,229,255,.05)}
+.home-item.active{color:var(--cyan)}
+.sidebar .foot{padding:10px 14px;border-top:1px solid var(--line);font-size:9.5px;color:var(--muted);line-height:1.7}
+.sidebar .foot .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);
+  margin-right:6px;box-shadow:0 0 8px var(--green)}
+
+/* 主区 */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:52px;flex-shrink:0;border-bottom:1px solid var(--line);display:flex;align-items:center;
+  justify-content:space-between;padding:0 22px;background:rgba(10,21,38,.6)}
+.topbar .crumb{font-size:14px;color:#fff;display:flex;align-items:center;gap:9px}
+.topbar .crumb .bar{width:3px;height:15px;background:var(--cyan);border-radius:2px}
+.topbar .right{display:flex;align-items:center;gap:16px;font-size:11px;color:var(--muted)}
+.topbar .clock{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:12px}
+.topbar .tag{padding:3px 9px;border:1px solid var(--line);border-radius:20px;color:var(--green)}
+.content{flex:1;overflow-y:auto;padding:18px 22px;position:relative}
+
+/* 概览 */
+.ov-hero{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.ov-hero h2{font-size:20px;color:#fff;font-weight:600}
+.ov-hero p{font-size:11.5px;color:var(--muted);margin-top:6px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:16px}
+.kpi{background:linear-gradient(145deg,rgba(17,29,51,.95),rgba(10,20,36,.95));border:1px solid var(--line);
+  border-radius:9px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;
+  background:linear-gradient(180deg,var(--cyan),transparent);opacity:.7}
+.kpi .lb{font-size:11px;color:var(--muted)}
+.kpi .vl{font-size:26px;font-weight:600;color:#fff;margin:7px 0 3px;font-variant-numeric:tabular-nums}
+.kpi .vl small{font-size:12px;color:var(--muted);font-weight:400;margin-left:3px}
+.kpi .sub{font-size:10.5px;color:#4a6180}
+.card{background:linear-gradient(145deg,rgba(17,29,51,.95),rgba(10,20,36,.95));border:1px solid var(--line);
+  border-radius:10px;padding:16px;position:relative;overflow:hidden;margin-bottom:16px}
+.card h3{font-size:13px;color:#cfe0f0;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h3 .b{width:6px;height:6px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px var(--cyan)}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.chart{width:100%;height:280px}
+.mod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mod{background:rgba(10,20,36,.7);border:1px solid var(--line);border-radius:8px;padding:13px;cursor:pointer;transition:.15s}
+.mod:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.mod .ic{font-size:20px}
+.mod .nm{font-size:13px;color:#fff;margin:7px 0 3px;font-weight:600}
+.mod .ds{font-size:10.5px;color:var(--muted)}
+
+/* 表数据页 */
+.tbl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.tbl-head .left{display:flex;align-items:baseline;gap:12px}
+.tbl-head h2{font-size:18px;color:#fff;font-weight:600}
+.tbl-head .meta{font-size:11px;color:var(--muted)}
+.tbl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tbl-tools input,.tbl-tools select{background:#0a1424;border:1px solid var(--line);border-radius:6px;
+  padding:6px 9px;color:var(--txt);font-size:11.5px;outline:none}
+.tbl-tools input:focus,.tbl-tools select:focus{border-color:var(--cyan)}
+.tbl-tools input::placeholder{color:#4a6180}
+.tblwrap{background:rgba(10,20,36,.6);border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:calc(100vh - 200px)}
+table.dt{width:100%;border-collapse:collapse;font-size:11.5px;white-space:nowrap}
+table.dt th{position:sticky;top:0;background:#122238;color:#9fb8d2;font-weight:600;text-align:left;
+  padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;z-index:2}
+table.dt th:hover{color:var(--cyan)}
+table.dt th .ty{font-size:8px;color:#3c5876;margin-left:4px;font-weight:400}
+table.dt th .sort{color:var(--cyan);margin-left:3px}
+table.dt td{padding:7px 10px;border-bottom:1px solid rgba(29,58,92,.35);color:#c7d9ea;max-width:260px;
+  overflow:hidden;text-overflow:ellipsis}
+table.dt tr:hover td{background:rgba(0,229,255,.045)}
+table.dt td.num{text-align:right;font-variant-numeric:tabular-nums;color:#8fe8ff}
+table.dt .rownum{color:#3c5876;font-size:10px;text-align:right;min-width:38px}
+.pager{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11.5px;color:var(--muted)}
+.pager .btns{display:flex;gap:6px;align-items:center}
+.pager button{background:#0e1d33;border:1px solid var(--line);border-radius:5px;color:var(--txt);
+  padding:5px 11px;font-size:11.5px;cursor:pointer}
+.pager button:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan)}
+.pager button:disabled{opacity:.35;cursor:not-allowed}
+.pager input{width:48px;background:#0a1424;border:1px solid var(--line);border-radius:5px;color:var(--txt);
+  padding:4px 6px;text-align:center;font-size:11.5px}
+.loading{padding:40px;text-align:center;color:var(--muted);font-size:13px}
+.empty{padding:30px;text-align:center;color:#4a6180;font-size:12px}
+@media(max-width:900px){.kpi-row,.mod-grid{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.sidebar{width:190px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><div class="mark">螺</div><div><h1>生产成本管控系统</h1><div class="sub">CONCH · WEB VERSION</div></div></div>
+      <a href="../" style="display:block;margin-top:10px;padding:6px 10px;text-align:center;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);border-radius:5px;color:#00e5ff;text-decoration:none;font-size:11px">◂ 返回数字孪生大屏</a>
+    </div>
+    <div class="searchbox"><input id="navSearch" placeholder="🔍 搜索表名 / 表编号…"></div>
+    <div class="home-item active" id="homeNav">🏠 系统概览</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot"><span class="dot"></span><span id="footInfo">数据快照加载中…</span></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb"><span class="bar"></span><span id="crumb">系统概览</span></div>
+      <div class="right"><span class="tag">● 系统在线</span><span class="clock" id="clock">--:--:--</span></div>
+    </div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<script>
+const M=window.MANIFEST, OV=window.OVERVIEW;
+const tableById={}; M.tables.forEach(t=>tableById[t.id]=t);
+let state={view:'home',tid:null,rows:[],filtered:[],page:1,pageSize:50,sortCol:null,sortDir:1,search:''};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(v){
+  if(v==null) return '';
+  if(Array.isArray(v)) return v.map(x=>typeof x==='object'?(x.nickName||x.name||''):String(x)).filter(Boolean).join('、');
+  if(typeof v==='object') return v.nickName||v.name||'';
+  if(typeof v==='number'){
+    if(Number.isInteger(v)) return v.toLocaleString('zh-CN');
+    return v.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');
+  }
+  return String(v);
+}
+function isNum(v){return typeof v==='number'||(typeof v==='string'&&v!==''&&!isNaN(v))}
+
+/* ---- 侧栏 ---- */
+function buildNav(filter){
+  filter=(filter||'').trim().toLowerCase();
+  const nav=document.getElementById('nav'); let html='';
+  M.groups.forEach((g,gi)=>{
+    const tids=g.tables.filter(id=>tableById[id]);
+    const matched=filter? tids.filter(id=>{const t=tableById[id];return t.name.toLowerCase().includes(filter)||String(id).includes(filter)}):tids;
+    if(filter&&!matched.length) return;
+    html+=`<div class="group ${filter?'open':''}" data-gi="${gi}">
+      <div class="g-title"><span class="ic">${g.icon||'📁'}</span><span>${esc(g.name)}</span>
+      <span class="cnt">${matched.length}</span><span class="caret">▶</span></div>
+      <div class="items">`;
+    matched.forEach(id=>{const t=tableById[id];
+      html+=`<div class="item ${state.view==='table'&&state.tid===id?'active':''}" data-tid="${id}">
+        <span class="tid">${id}</span><span>${esc(t.name)}</span></div>`;
+    });
+    html+='</div></div>';
+  });
+  nav.innerHTML=html;
+  nav.querySelectorAll('.g-title').forEach(el=>el.onclick=()=>el.parentNode.classList.toggle('open'));
+  nav.querySelectorAll('.item').forEach(el=>el.onclick=()=>openTable(Number(el.dataset.tid)));
+}
+
+/* ---- 概览 ---- */
+function showHome(){
+  state.view='home';
+  document.getElementById('crumb').textContent='系统概览';
+  document.getElementById('homeNav').classList.add('active');
+  const ov=OV;
+  const modDescs={'报表系统':'生产日报与产量汇总','消耗系统':'布耗/底条/阀页消耗','设备系统':'设备故障与人员问题',
+    '能源系统':'18台设备用电与电耗','成本系统':'五工序成本逐日结转','生产成本':'生产成本-生产口径',
+    '成本对比':'月度成本构成与对标','调度会':'品牌尺寸与生产计划','其他数据表':'基础/参数与辅助表'};
+  let html=`<div class="ov-hero"><div><h2>系统概览</h2>
+    <p>海螺智联「生产成本管控系统」全量数据快照 · 生成于 ${ov.genTime||'—'}</p></div></div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="lb">数据表总数</div><div class="vl">${ov.sysTotalTables}<small>张</small></div><div class="sub">含全部有数据的表</div></div>
+      <div class="kpi"><div class="lb">数据记录总量</div><div class="vl">${(ov.sysTotalRows/10000).toFixed(1)}<small>万行</small></div><div class="sub">${ov.sysTotalRows.toLocaleString()} 行</div></div>
+      <div class="kpi"><div class="lb">人工录入字段</div><div class="vl">${ov.sysInputFields}<small>个</small></div><div class="sub">数据之根 · Number 型</div></div>
+      <div class="kpi"><div class="lb">派生字段</div><div class="vl">${(ov.sysFormulaFields+ov.sysLookupFields)}<small>个</small></div><div class="sub">公式 ${ov.sysFormulaFields} + 关联 ${ov.sysLookupFields}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3><span class="b"></span>方底袋月度成本走势（元/条）</h3><div id="costChart" class="chart"></div></div>
+      <div class="card"><h3><span class="b"></span>系统本质：录入源驱动全表派生</h3>
+        <div style="font-size:12.5px;line-height:2;color:#9fb8d2;padding:6px 4px">
+          <p>全系统仅 <b style="color:var(--cyan)">${ov.sysInputFields}</b> 个字段人工录入，其余
+          <b style="color:var(--green)">${ov.sysFormulaFields}</b> 个公式字段 +
+          <b style="color:var(--purple)">${ov.sysLookupFields}</b> 个关联字段全部自动派生。</p>
+          <p style="margin-top:12px;color:#6f8bab">分析重心不是重算，而是<b style="color:var(--amber)">盯住录入源 + 用好系统已算出的指标</b>。</p>
+          <p style="margin-top:12px;color:#6f8bab">点击左侧任一分组或表名，查看该表的全部真实数据与字段。</p>
+        </div></div>
+    </div>
+    <div class="card"><h3><span class="b"></span>功能模块（点击进入）</h3><div class="mod-grid">`;
+  M.groups.forEach(g=>{
+    html+=`<div class="mod" data-gid="${g.id}"><div class="ic">${g.icon||'📁'}</div>
+      <div class="nm">${esc(g.name)}</div><div class="ds">${modDescs[g.name]||g.tables.length+'张表'}</div></div>`;
+  });
+  html+='</div></div>';
+  document.getElementById('content').innerHTML=html;
+  document.querySelectorAll('.mod').forEach(el=>el.onclick=()=>{
+    const gi=M.groups.findIndex(g=>g.id===Number(el.dataset.gid));
+    const grp=document.querySelector(`.group[data-gi="${gi}"]`);
+    if(grp){grp.classList.add('open');grp.scrollIntoView({behavior:'smooth',block:'center'})}
+  });
+  if(ov.costMonth&&ov.costMonth.length){
+    const ch=echarts.init(document.getElementById('costChart'),null,{renderer:'canvas'});
+    ch.setOption({backgroundColor:'transparent',grid:{left:48,right:16,top:24,bottom:28},
+      tooltip:{trigger:'axis',backgroundColor:'#0e1d33',borderColor:'#1d3a5c',textStyle:{color:'#d8e8f5'}},
+      xAxis:{type:'category',data:ov.costMonth.map(x=>x.month),axisLabel:{color:'#6f8bab'},axisLine:{lineStyle:{color:'#1d3a5c'}}},
+      yAxis:{type:'value',axisLabel:{color:'#6f8bab',formatter:v=>v.toFixed(2)},splitLine:{lineStyle:{color:'rgba(29,58,92,.4)'}}},
+      series:[{type:'line',data:ov.costMonth.map(x=>x.cost),smooth:true,symbolSize:7,
+        lineStyle:{color:'#00e5ff',width:2},itemStyle:{color:'#00e5ff'},
+        areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,229,255,.3)'},{offset:1,color:'rgba(0,229,255,0)'}])},
+        label:{show:true,color:'#8fe8ff',fontSize:10,formatter:p=>p.value.toFixed(4)}}]
+    });
+    window.addEventListener('resize',()=>ch.resize());
+  }
+}
+
+/* ---- 表数据 ---- */
+async function openTable(id){
+  state.view='table';state.tid=id;state.page=1;state.sortCol=null;state.search='';
+  const t=tableById[id];
+  document.getElementById('crumb').textContent=`${t.name}（表${id}）`;
+  document.getElementById('homeNav').classList.remove('active');
+  document.getElementById('content').innerHTML=`<div class="tbl-head"><div class="left">
+    <h2>${esc(t.name)}</h2><span class="meta">表 ${id} · ${t.cnt} 行 · ${t.fields.length} 字段</span></div>
+    <div class="tbl-tools"><input id="rowSearch" placeholder="🔍 在本表数据中搜索…" style="width:210px">
+    <select id="pageSize"><option value="50">每页50行</option><option value="100">每页100行</option><option value="200">每页200行</option></select></div></div>
+    <div id="tblArea" class="loading">正在加载表 ${id} 数据…</div>`;
+  buildNav();
+  document.getElementById('rowSearch').oninput=e=>{state.search=e.target.value.toLowerCase();state.page=1;renderTable()};
+  document.getElementById('pageSize').onchange=e=>{state.pageSize=Number(e.target.value);state.page=1;renderTable()};
+  try{
+    const resp=await fetch('data/'+id+'.json');
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    state.rows=await resp.json();
+    renderTable();
+  }catch(err){
+    document.getElementById('tblArea').innerHTML=`<div class="empty">数据加载失败：${esc(err.message)}</div>`;
+  }
+}
+
+function getCols(){
+  const t=tableById[state.tid];
+  return t.fields.map(f=>f.n).filter(n=>n&&n!=='__id');
+}
+function applyFilter(){
+  const q=state.search;
+  let rows=state.rows;
+  if(q){rows=rows.filter(r=>Object.values(r).some(v=>String(fmt(v)).toLowerCase().includes(q)))}
+  state.filtered=rows;
+  if(state.sortCol){
+    const c=state.sortCol,d=state.sortDir;
+    rows=[...rows].sort((a,b)=>{
+      const va=a[c],vb=b[c];
+      if(isNum(va)&&isNum(vb)) return (Number(va)-Number(vb))*d;
+      return String(fmt(va)).localeCompare(String(fmt(vb)),'zh-CN')*d;
+    });
+    state.filtered=rows;
+  }
+}
+function renderTable(){
+  applyFilter();
+  const area=document.getElementById('tblArea');
+  const cols=getCols(), rows=state.filtered;
+  const total=rows.length, pages=Math.max(1,Math.ceil(total/state.pageSize));
+  if(state.page>pages) state.page=pages;
+  const start=(state.page-1)*state.pageSize, pageRows=rows.slice(start,start+state.pageSize);
+  let html=`<div class="tblwrap"><table class="dt"><thead><tr><th class="rownum">#</th>`;
+  cols.forEach(c=>{
+    const ty=(tableById[state.tid].fields.find(f=>f.n===c)||{}).t||'';
+    const s=state.sortCol===c?`<span class="sort">${state.sortDir>0?'▲':'▼'}</span>`:'';
+    html+=`<th data-col="${esc(c)}">${esc(c)}<span class="ty">${esc(ty)}</span>${s}</th>`;
+  });
+  html+='</tr></thead><tbody>';
+  pageRows.forEach((r,i)=>{
+    html+=`<tr><td class="rownum">${start+i+1}</td>`;
+    cols.forEach(c=>{const v=r[c];html+=`<td class="${typeof v==='number'?'num':''}" title="${esc(fmt(v))}">${esc(fmt(v))}</td>`});
+    html+='</tr>';
+  });
+  html+=`</tbody></table></div>`;
+  if(!total) html=`<div class="empty">没有匹配的数据</div>`;
+  html+=`<div class="pager"><span>共 <b style="color:var(--cyan)">${total}</b> 行 · 第 ${state.page}/${pages} 页</span>
+    <div class="btns"><button id="pFirst" ${state.page<=1?'disabled':''}>«</button>
+    <button id="pPrev" ${state.page<=1?'disabled':''}>‹ 上一页</button>
+    <input id="pInput" value="${state.page}"><span>/ ${pages}</span>
+    <button id="pNext" ${state.page>=pages?'disabled':''}>下一页 ›</button>
+    <button id="pLast" ${state.page>=pages?'disabled':''}>»</button></div></div>`;
+  area.innerHTML=html;
+  area.classList.remove('loading');
+  area.querySelectorAll('th[data-col]').forEach(th=>th.onclick=()=>{
+    const c=th.dataset.col;
+    if(state.sortCol===c) state.sortDir*=-1; else {state.sortCol=c;state.sortDir=1}
+    renderTable();
+  });
+  const go=p=>{state.page=Math.max(1,Math.min(pages,p));renderTable()};
+  document.getElementById('pFirst').onclick=()=>go(1);
+  document.getElementById('pPrev').onclick=()=>go(state.page-1);
+  document.getElementById('pNext').onclick=()=>go(state.page+1);
+  document.getElementById('pLast').onclick=()=>go(pages);
+  document.getElementById('pInput').onchange=e=>go(Number(e.target.value)||1);
+}
+
+/* ---- 初始化 ---- */
+document.getElementById('homeNav').onclick=()=>{showHome();buildNav()};
+document.getElementById('navSearch').oninput=e=>buildNav(e.target.value);
+function clock(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-CN',{hour12:false})}
+setInterval(clock,1000);clock();
+document.getElementById('footInfo').textContent=`${OV.sysTotalTables}张表 · ${(OV.sysTotalRows/10000).toFixed(1)}万行 · ${OV.genTime||''}`;
+// 支持 URL hash 直达表页：#table=223
+const m=location.hash.match(/table=(\d+)/);
+if(m && tableById[Number(m[1])]) openTable(Number(m[1])); else showHome();
+buildNav();
+</script>
+</body>
+</html>

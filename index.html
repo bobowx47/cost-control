@@ -2,348 +2,555 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>生产成本管控系统 · 网页版</title>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
-<script src="manifest.js"></script>
-<script src="overview.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>制袋分厂 · 数字孪生管控中心</title>
+<script src="echarts.min.js"></script>
+<script src="three.min.js"></script>
+<script src="twin_data.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg:#070d18;--panel:#0e1729;--panel2:#111d33;--line:#1d3a5c;
-  --cyan:#00e5ff;--green:#00ff9d;--amber:#ffb020;--red:#ff4d6a;
-  --txt:#d8e8f5;--muted:#6f8bab;--purple:#a06bff;
+  --bg0:#060c1a; --bg1:#0a1428; --panel:rgba(12,28,56,.62); --panel-b:rgba(80,150,220,.18);
+  --cyan:#37c2ff; --cyan2:#1a7fd4; --green:#2ee6a8; --amber:#ffb547; --red:#ff5470; --txt:#dceaff; --sub:#7e9bc4;
 }
-html,body{height:100%}
-body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);overflow:hidden;
-  background-image:radial-gradient(ellipse at 50% 0%,#0d2340 0%,#070d18 60%)}
-.app{display:flex;height:100vh}
-
-/* 侧栏 */
-.sidebar{width:230px;flex-shrink:0;background:linear-gradient(180deg,#0a1526,#070d18);
-  border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:10}
-.brand{padding:18px 16px 14px;border-bottom:1px solid var(--line)}
-.brand .logo{display:flex;align-items:center;gap:9px}
-.brand .mark{width:32px;height:32px;border:2px solid var(--cyan);border-radius:6px;display:flex;
-  align-items:center;justify-content:center;color:var(--cyan);font-weight:bold;font-size:14px;
-  box-shadow:0 0 14px rgba(0,229,255,.3)}
-.brand h1{font-size:14px;font-weight:600;color:#fff;line-height:1.35}
-.brand .sub{font-size:9px;color:var(--muted);margin-top:5px;letter-spacing:1.5px}
-.searchbox{padding:10px 12px;border-bottom:1px solid var(--line)}
-.searchbox input{width:100%;background:#0a1424;border:1px solid var(--line);border-radius:6px;
-  padding:7px 10px;color:var(--txt);font-size:12px;outline:none}
-.searchbox input:focus{border-color:var(--cyan)}
-.searchbox input::placeholder{color:#4a6180}
-.nav{flex:1;overflow-y:auto;padding:8px 0}
-.nav::-webkit-scrollbar,.content::-webkit-scrollbar,.tblwrap::-webkit-scrollbar{width:7px;height:7px}
-.nav::-webkit-scrollbar-thumb,.content::-webkit-scrollbar-thumb,.tblwrap::-webkit-scrollbar-thumb{background:#1d3a5c;border-radius:4px}
-.nav .group{margin-bottom:2px}
-.nav .g-title{display:flex;align-items:center;gap:9px;padding:9px 14px;font-size:12.5px;color:#a9c0d8;
-  cursor:pointer;transition:.15s;border-left:3px solid transparent;user-select:none}
-.nav .g-title:hover{background:rgba(0,229,255,.05);color:#fff}
-.nav .g-title .ic{width:18px;text-align:center;font-size:14px}
-.nav .g-title .cnt{margin-left:auto;font-size:10px;color:#4a6180;background:#0a1424;padding:1px 6px;border-radius:10px}
-.nav .g-title .caret{margin-left:2px;font-size:9px;color:#4a6180;transition:.2s}
-.nav .group.open .g-title .caret{transform:rotate(90deg)}
-.nav .group.open .g-title{color:var(--cyan)}
-.nav .items{display:none;padding:2px 0 6px}
-.nav .group.open .items{display:block}
-.nav .item{padding:6px 14px 6px 40px;font-size:11.5px;color:#7f99b5;cursor:pointer;transition:.15s;
-  display:flex;align-items:center;gap:6px}
-.nav .item:hover{color:var(--cyan);background:rgba(0,229,255,.05)}
-.nav .item.active{color:var(--cyan);background:linear-gradient(90deg,rgba(0,229,255,.13),transparent);
-  border-left:2px solid var(--cyan);margin-left:-2px}
-.nav .item .tid{font-size:9px;color:#3c5876;min-width:22px}
-.home-item{padding:9px 14px;font-size:12.5px;color:#a9c0d8;cursor:pointer;display:flex;align-items:center;gap:9px;
-  border-bottom:1px solid rgba(29,58,92,.5)}
-.home-item:hover{color:var(--cyan);background:rgba(0,229,255,.05)}
-.home-item.active{color:var(--cyan)}
-.sidebar .foot{padding:10px 14px;border-top:1px solid var(--line);font-size:9.5px;color:var(--muted);line-height:1.7}
-.sidebar .foot .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);
-  margin-right:6px;box-shadow:0 0 8px var(--green)}
-
-/* 主区 */
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-.topbar{height:52px;flex-shrink:0;border-bottom:1px solid var(--line);display:flex;align-items:center;
-  justify-content:space-between;padding:0 22px;background:rgba(10,21,38,.6)}
-.topbar .crumb{font-size:14px;color:#fff;display:flex;align-items:center;gap:9px}
-.topbar .crumb .bar{width:3px;height:15px;background:var(--cyan);border-radius:2px}
-.topbar .right{display:flex;align-items:center;gap:16px;font-size:11px;color:var(--muted)}
-.topbar .clock{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:12px}
-.topbar .tag{padding:3px 9px;border:1px solid var(--line);border-radius:20px;color:var(--green)}
-.content{flex:1;overflow-y:auto;padding:18px 22px;position:relative}
-
-/* 概览 */
-.ov-hero{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
-.ov-hero h2{font-size:20px;color:#fff;font-weight:600}
-.ov-hero p{font-size:11.5px;color:var(--muted);margin-top:6px}
-.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:16px}
-.kpi{background:linear-gradient(145deg,rgba(17,29,51,.95),rgba(10,20,36,.95));border:1px solid var(--line);
-  border-radius:9px;padding:14px 16px;position:relative;overflow:hidden}
-.kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;
-  background:linear-gradient(180deg,var(--cyan),transparent);opacity:.7}
-.kpi .lb{font-size:11px;color:var(--muted)}
-.kpi .vl{font-size:26px;font-weight:600;color:#fff;margin:7px 0 3px;font-variant-numeric:tabular-nums}
-.kpi .vl small{font-size:12px;color:var(--muted);font-weight:400;margin-left:3px}
-.kpi .sub{font-size:10.5px;color:#4a6180}
-.card{background:linear-gradient(145deg,rgba(17,29,51,.95),rgba(10,20,36,.95));border:1px solid var(--line);
-  border-radius:10px;padding:16px;position:relative;overflow:hidden;margin-bottom:16px}
-.card h3{font-size:13px;color:#cfe0f0;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
-.card h3 .b{width:6px;height:6px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px var(--cyan)}
-.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
-.chart{width:100%;height:280px}
-.mod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.mod{background:rgba(10,20,36,.7);border:1px solid var(--line);border-radius:8px;padding:13px;cursor:pointer;transition:.15s}
-.mod:hover{border-color:var(--cyan);transform:translateY(-2px)}
-.mod .ic{font-size:20px}
-.mod .nm{font-size:13px;color:#fff;margin:7px 0 3px;font-weight:600}
-.mod .ds{font-size:10.5px;color:var(--muted)}
-
-/* 表数据页 */
-.tbl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
-.tbl-head .left{display:flex;align-items:baseline;gap:12px}
-.tbl-head h2{font-size:18px;color:#fff;font-weight:600}
-.tbl-head .meta{font-size:11px;color:var(--muted)}
-.tbl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tbl-tools input,.tbl-tools select{background:#0a1424;border:1px solid var(--line);border-radius:6px;
-  padding:6px 9px;color:var(--txt);font-size:11.5px;outline:none}
-.tbl-tools input:focus,.tbl-tools select:focus{border-color:var(--cyan)}
-.tbl-tools input::placeholder{color:#4a6180}
-.tblwrap{background:rgba(10,20,36,.6);border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:calc(100vh - 200px)}
-table.dt{width:100%;border-collapse:collapse;font-size:11.5px;white-space:nowrap}
-table.dt th{position:sticky;top:0;background:#122238;color:#9fb8d2;font-weight:600;text-align:left;
-  padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;z-index:2}
-table.dt th:hover{color:var(--cyan)}
-table.dt th .ty{font-size:8px;color:#3c5876;margin-left:4px;font-weight:400}
-table.dt th .sort{color:var(--cyan);margin-left:3px}
-table.dt td{padding:7px 10px;border-bottom:1px solid rgba(29,58,92,.35);color:#c7d9ea;max-width:260px;
-  overflow:hidden;text-overflow:ellipsis}
-table.dt tr:hover td{background:rgba(0,229,255,.045)}
-table.dt td.num{text-align:right;font-variant-numeric:tabular-nums;color:#8fe8ff}
-table.dt .rownum{color:#3c5876;font-size:10px;text-align:right;min-width:38px}
-.pager{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11.5px;color:var(--muted)}
-.pager .btns{display:flex;gap:6px;align-items:center}
-.pager button{background:#0e1d33;border:1px solid var(--line);border-radius:5px;color:var(--txt);
-  padding:5px 11px;font-size:11.5px;cursor:pointer}
-.pager button:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan)}
-.pager button:disabled{opacity:.35;cursor:not-allowed}
-.pager input{width:48px;background:#0a1424;border:1px solid var(--line);border-radius:5px;color:var(--txt);
-  padding:4px 6px;text-align:center;font-size:11.5px}
-.loading{padding:40px;text-align:center;color:var(--muted);font-size:13px}
-.empty{padding:30px;text-align:center;color:#4a6180;font-size:12px}
-@media(max-width:900px){.kpi-row,.mod-grid{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.sidebar{width:190px}}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--txt);font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:radial-gradient(ellipse at 50% 35%,#0e2a52 0%,#08152c 45%,#050a16 100%)}
+#app{display:flex;flex-direction:column;height:100vh;min-width:1100px}
+/* 顶部 */
+header{height:62px;flex:0 0 62px;display:flex;align-items:center;padding:0 22px;border-bottom:1px solid var(--panel-b);
+  background:linear-gradient(180deg,rgba(16,40,78,.9),rgba(8,20,42,.55));position:relative;z-index:10}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .logo{width:34px;height:34px;border:2px solid var(--cyan);border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;color:var(--cyan);font-size:15px;box-shadow:0 0 18px rgba(55,194,255,.35)}
+.brand h1{font-size:19px;letter-spacing:1px;font-weight:700}
+.brand h1 small{font-size:11px;color:var(--sub);font-weight:400;margin-left:10px;letter-spacing:0}
+.nav{display:flex;gap:6px;margin-left:auto}
+.nav button{background:transparent;border:1px solid transparent;color:var(--sub);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;transition:.2s}
+.nav button:hover{color:var(--txt);background:rgba(55,194,255,.08)}
+.nav button.on{color:var(--cyan);border-color:rgba(55,194,255,.4);background:rgba(55,194,255,.12)}
+.navlink{color:var(--sub);text-decoration:none;padding:8px 14px;border:1px solid rgba(55,194,255,.25);border-radius:6px;font-size:12px;display:flex;align-items:center;transition:.2s}
+.navlink:hover{color:var(--cyan);border-color:var(--cyan);background:rgba(55,194,255,.1)}
+.hdrtime{margin-left:20px;text-align:right;font-size:11px;color:var(--sub);line-height:1.5}
+.hdrtime b{color:var(--cyan);font-size:13px;font-weight:600}
+/* 主体三栏 */
+main{flex:1;display:block;padding:12px;min-height:0}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--panel-b);border-radius:10px;padding:14px;
+  backdrop-filter:blur(6px);position:relative;overflow:hidden}
+.panel::before{content:"";position:absolute;top:0;left:14px;right:14px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.5}
+.ptitle{font-size:13px;color:var(--cyan);font-weight:600;letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.ptitle::before{content:"";width:3px;height:13px;background:var(--cyan);border-radius:2px;box-shadow:0 0 8px var(--cyan)}
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:rgba(10,26,52,.6);border:1px solid rgba(80,150,220,.14);border-radius:8px;padding:12px 10px}
+.kpi .k{font-size:11px;color:var(--sub);margin-bottom:6px}
+.kpi .v{font-size:24px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .v.cyan{color:var(--cyan)} .kpi .v.green{color:var(--green)} .kpi .v.amber{color:var(--amber)}
+.kpi .u{font-size:11px;color:var(--sub);margin-left:3px}
+.kpi .d{font-size:10px;margin-top:5px;color:var(--sub)}
+/* 图表容器 */
+.chart{width:100%;height:100%}
+.h180{height:180px} .h200{height:200px} .h160{height:160px} .h220{height:220px}
+/* 中央3D */
+.center{position:relative;display:flex;flex-direction:column;gap:12px;min-height:0}
+.scene-wrap{flex:1;position:relative;border:1px solid var(--panel-b);border-radius:10px;overflow:hidden;background:rgba(6,16,34,.5)}
+#scene{position:absolute;inset:0}
+.scene-tag{position:absolute;top:14px;left:16px;z-index:5}
+.scene-tag .t{font-size:15px;font-weight:600;letter-spacing:1px}
+.scene-tag .s{font-size:11px;color:var(--sub);margin-top:3px}
+.scene-legend{position:absolute;bottom:14px;left:16px;z-index:5;display:flex;gap:14px;font-size:11px;color:var(--sub)}
+.scene-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.scene-ctrl{position:absolute;top:14px;right:16px;z-index:5;display:flex;gap:6px}
+.scene-ctrl button{background:rgba(10,26,52,.8);border:1px solid var(--panel-b);color:var(--sub);
+  width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px}
+.scene-ctrl button:hover{color:var(--cyan);border-color:var(--cyan)}
+/* 设备浮窗 */
+.tip{position:absolute;z-index:20;display:none;background:rgba(8,22,46,.96);border:1px solid var(--cyan);
+  border-radius:8px;padding:12px 14px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:12px;pointer-events:none}
+.tip .tt{font-weight:700;color:var(--cyan);font-size:14px;margin-bottom:8px}
+.tip .row{display:flex;justify-content:space-between;margin:4px 0;color:var(--sub)}
+.tip .row b{color:var(--txt);font-variant-numeric:tabular-nums}
+/* 底部告警通栏 */
+footer{height:44px;flex:0 0 44px;display:flex;align-items:center;gap:10px;padding:0 20px;
+  border-top:1px solid var(--panel-b);background:rgba(8,20,42,.8);font-size:12px;overflow:hidden}
+.ftag{color:var(--sub);flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.ftag .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+.alerts{display:flex;gap:26px;overflow:hidden;white-space:nowrap;flex:1}
+.alerts span{color:var(--sub)}
+.alerts span b{font-weight:600}
+.alerts .warn b{color:var(--amber)} .alerts .info b{color:var(--sub)} .alerts .ok b{color:var(--green)}
+/* 设备列表 */
+.devlist{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:100%}
+.devlist::-webkit-scrollbar{width:4px} .devlist::-webkit-scrollbar-thumb{background:rgba(80,150,220,.3);border-radius:2px}
+.dev{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:6px;background:rgba(10,26,52,.55);
+  border:1px solid transparent;cursor:pointer;transition:.15s}
+.dev:hover{border-color:rgba(55,194,255,.4);background:rgba(20,48,88,.6)}
+.dev.sel{border-color:var(--cyan);background:rgba(30,70,120,.5)}
+.dev .st{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.dev .st.run{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dev .st.warn{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:blink 1.2s infinite}
+.dev .st.stop{background:#5a6b82}
+.dev .nm{font-size:12px;font-weight:600;flex:1}
+.dev .qty{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.dev .rt{font-size:11px;font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+.dev .rt.hi{color:var(--amber)}
+/* 详情 */
+.detail .line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed rgba(80,150,220,.12);font-size:12px}
+.detail .line:last-child{border:none}
+.detail .line span{color:var(--sub)} .detail .line b{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+.st-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;margin-bottom:10px}
+.st-badge.run{background:rgba(46,230,168,.15);color:var(--green)}
+.st-badge.warn{background:rgba(255,181,71,.15);color:var(--amber)}
+.st-badge.stop{background:rgba(90,107,130,.2);color:#9fb0c6}
+/* 页面切换 */
+.view{display:none;grid-template-columns:300px 1fr 320px;gap:12px;min-height:0;height:100%}
+.view.on{display:grid}
+.fullpanel{flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0}
 </style>
 </head>
 <body>
-<div class="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="logo"><div class="mark">螺</div><div><h1>生产成本管控系统</h1><div class="sub">CONCH · WEB VERSION</div></div></div>
+<div id="app">
+<header>
+  <div class="brand">
+    <div class="logo">CG</div>
+    <h1>制袋分厂 · 数字孪生管控中心<small>生产成本管控系统 · 真实数据驱动</small></h1>
+  </div>
+  <nav class="nav">
+    <button class="on" data-v="v-twin">孪生总览</button>
+    <button data-v="v-cost">成本分析</button>
+    <button data-v="v-device">设备详情</button>
+    <a class="navlink" href="tables/" title="查看全部125张表的原始数据">数据表 ▸</a>
+  </nav>
+  <div class="hdrtime"><div id="clock">--:--:--</div><div>数据快照 <b id="ddate">--</b></div></div>
+</header>
+
+<main>
+<!-- ===== 孪生总览 ===== -->
+<div class="view on" id="v-twin">
+  <!-- 左栏 -->
+  <div class="col">
+    <div class="panel">
+      <div class="ptitle">核心指标</div>
+      <div class="kpi-grid" id="kpiGrid"></div>
     </div>
-    <div class="searchbox"><input id="navSearch" placeholder="🔍 搜索表名 / 表编号…"></div>
-    <div class="home-item active" id="homeNav">🏠 系统概览</div>
-    <nav class="nav" id="nav"></nav>
-    <div class="foot"><span class="dot"></span><span id="footInfo">数据快照加载中…</span></div>
-  </aside>
-  <main class="main">
-    <div class="topbar">
-      <div class="crumb"><span class="bar"></span><span id="crumb">系统概览</span></div>
-      <div class="right"><span class="tag">● 系统在线</span><span class="clock" id="clock">--:--:--</span></div>
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="ptitle">方底袋成本走势</div>
+      <div id="costTrend" class="chart h220"></div>
     </div>
-    <div class="content" id="content"></div>
-  </main>
+    <div class="panel">
+      <div class="ptitle">成本结构（11月）</div>
+      <div id="costPie" class="chart h180"></div>
+    </div>
+  </div>
+  <!-- 中央 -->
+  <div class="center">
+    <div class="scene-wrap">
+      <div id="scene"></div>
+      <div class="scene-tag"><div class="t">热封车间 · 9 台制袋机</div><div class="s" id="sceneSub">点击机台查看实时工况 · 数据来自系统日报</div></div>
+      <div class="scene-ctrl">
+        <button id="btnReset" title="复位视角">⟲</button>
+        <button id="btnRot" title="自动旋转">↻</button>
+      </div>
+      <div class="scene-legend">
+        <span><i style="background:#2ee6a8"></i>运行</span>
+        <span><i style="background:#ffb547"></i>废品率关注</span>
+        <span><i style="background:#5a6b82"></i>停机</span>
+      </div>
+      <div class="tip" id="tip"></div>
+    </div>
+  </div>
+  <!-- 右栏 -->
+  <div class="col">
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="ptitle">机台实时状态</div>
+      <div class="devlist" id="devList"></div>
+    </div>
+    <div class="panel detail">
+      <div class="ptitle">设备详情</div>
+      <div id="devDetail"></div>
+    </div>
+  </div>
 </div>
-<script>
-const M=window.MANIFEST, OV=window.OVERVIEW;
-const tableById={}; M.tables.forEach(t=>tableById[t.id]=t);
-let state={view:'home',tid:null,rows:[],filtered:[],page:1,pageSize:50,sortCol:null,sortDir:1,search:''};
 
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function fmt(v){
-  if(v==null) return '';
-  if(Array.isArray(v)) return v.map(x=>typeof x==='object'?(x.nickName||x.name||''):String(x)).filter(Boolean).join('、');
-  if(typeof v==='object') return v.nickName||v.name||'';
-  if(typeof v==='number'){
-    if(Number.isInteger(v)) return v.toLocaleString('zh-CN');
-    return v.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');
-  }
-  return String(v);
-}
-function isNum(v){return typeof v==='number'||(typeof v==='string'&&v!==''&&!isNaN(v))}
-
-/* ---- 侧栏 ---- */
-function buildNav(filter){
-  filter=(filter||'').trim().toLowerCase();
-  const nav=document.getElementById('nav'); let html='';
-  M.groups.forEach((g,gi)=>{
-    const tids=g.tables.filter(id=>tableById[id]);
-    const matched=filter? tids.filter(id=>{const t=tableById[id];return t.name.toLowerCase().includes(filter)||String(id).includes(filter)}):tids;
-    if(filter&&!matched.length) return;
-    html+=`<div class="group ${filter?'open':''}" data-gi="${gi}">
-      <div class="g-title"><span class="ic">${g.icon||'📁'}</span><span>${esc(g.name)}</span>
-      <span class="cnt">${matched.length}</span><span class="caret">▶</span></div>
-      <div class="items">`;
-    matched.forEach(id=>{const t=tableById[id];
-      html+=`<div class="item ${state.view==='table'&&state.tid===id?'active':''}" data-tid="${id}">
-        <span class="tid">${id}</span><span>${esc(t.name)}</span></div>`;
-    });
-    html+='</div></div>';
-  });
-  nav.innerHTML=html;
-  nav.querySelectorAll('.g-title').forEach(el=>el.onclick=()=>el.parentNode.classList.toggle('open'));
-  nav.querySelectorAll('.item').forEach(el=>el.onclick=()=>openTable(Number(el.dataset.tid)));
-}
-
-/* ---- 概览 ---- */
-function showHome(){
-  state.view='home';
-  document.getElementById('crumb').textContent='系统概览';
-  document.getElementById('homeNav').classList.add('active');
-  const ov=OV;
-  const modDescs={'报表系统':'生产日报与产量汇总','消耗系统':'布耗/底条/阀页消耗','设备系统':'设备故障与人员问题',
-    '能源系统':'18台设备用电与电耗','成本系统':'五工序成本逐日结转','生产成本':'生产成本-生产口径',
-    '成本对比':'月度成本构成与对标','调度会':'品牌尺寸与生产计划','其他数据表':'基础/参数与辅助表'};
-  let html=`<div class="ov-hero"><div><h2>系统概览</h2>
-    <p>海螺智联「生产成本管控系统」全量数据快照 · 生成于 ${ov.genTime||'—'}</p></div></div>
-    <div class="kpi-row">
-      <div class="kpi"><div class="lb">数据表总数</div><div class="vl">${ov.sysTotalTables}<small>张</small></div><div class="sub">含全部有数据的表</div></div>
-      <div class="kpi"><div class="lb">数据记录总量</div><div class="vl">${(ov.sysTotalRows/10000).toFixed(1)}<small>万行</small></div><div class="sub">${ov.sysTotalRows.toLocaleString()} 行</div></div>
-      <div class="kpi"><div class="lb">人工录入字段</div><div class="vl">${ov.sysInputFields}<small>个</small></div><div class="sub">数据之根 · Number 型</div></div>
-      <div class="kpi"><div class="lb">派生字段</div><div class="vl">${(ov.sysFormulaFields+ov.sysLookupFields)}<small>个</small></div><div class="sub">公式 ${ov.sysFormulaFields} + 关联 ${ov.sysLookupFields}</div></div>
+<!-- ===== 成本分析 ===== -->
+<div class="view" id="v-cost">
+  <div class="col" style="flex:0 0 300px">
+    <div class="panel">
+      <div class="ptitle">成本指标</div>
+      <div class="kpi-grid" id="kpiGrid2"></div>
     </div>
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="ptitle">分机台成本对比</div>
+      <div id="mcCost" class="chart h220"></div>
+    </div>
+  </div>
+  <div class="col" style="flex:1">
+    <div class="panel fullpanel">
+      <div class="ptitle">月度成本构成与产量（近 9 个月）</div>
+      <div id="costStack" class="chart" style="height:100%"></div>
+    </div>
+  </div>
+  <div class="col" style="flex:0 0 320px">
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="ptitle">3.5 万条班产占比</div>
+      <div id="banChart" class="chart h220"></div>
+    </div>
+    <div class="panel">
+      <div class="ptitle">工序电耗</div>
+      <div id="energyChart" class="chart h180"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 设备详情 ===== -->
+<div class="view" id="v-device">
+  <div class="col" style="flex:0 0 300px">
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="ptitle">机台列表</div>
+      <div class="devlist" id="devList2"></div>
+    </div>
+  </div>
+  <div class="col" style="flex:1">
     <div class="grid2">
-      <div class="card"><h3><span class="b"></span>方底袋月度成本走势（元/条）</h3><div id="costChart" class="chart"></div></div>
-      <div class="card"><h3><span class="b"></span>系统本质：录入源驱动全表派生</h3>
-        <div style="font-size:12.5px;line-height:2;color:#9fb8d2;padding:6px 4px">
-          <p>全系统仅 <b style="color:var(--cyan)">${ov.sysInputFields}</b> 个字段人工录入，其余
-          <b style="color:var(--green)">${ov.sysFormulaFields}</b> 个公式字段 +
-          <b style="color:var(--purple)">${ov.sysLookupFields}</b> 个关联字段全部自动派生。</p>
-          <p style="margin-top:12px;color:#6f8bab">分析重心不是重算，而是<b style="color:var(--amber)">盯住录入源 + 用好系统已算出的指标</b>。</p>
-          <p style="margin-top:12px;color:#6f8bab">点击左侧任一分组或表名，查看该表的全部真实数据与字段。</p>
-        </div></div>
+      <div class="panel"><div class="ptitle">日产量对比</div><div id="qtyChart" class="chart" style="height:100%"></div></div>
+      <div class="panel"><div class="ptitle">操作废品率对比（展示参考线 0.7%）</div><div id="rateChart" class="chart" style="height:100%"></div></div>
     </div>
-    <div class="card"><h3><span class="b"></span>功能模块（点击进入）</h3><div class="mod-grid">`;
-  M.groups.forEach(g=>{
-    html+=`<div class="mod" data-gid="${g.id}"><div class="ic">${g.icon||'📁'}</div>
-      <div class="nm">${esc(g.name)}</div><div class="ds">${modDescs[g.name]||g.tables.length+'张表'}</div></div>`;
-  });
-  html+='</div></div>';
-  document.getElementById('content').innerHTML=html;
-  document.querySelectorAll('.mod').forEach(el=>el.onclick=()=>{
-    const gi=M.groups.findIndex(g=>g.id===Number(el.dataset.gid));
-    const grp=document.querySelector(`.group[data-gi="${gi}"]`);
-    if(grp){grp.classList.add('open');grp.scrollIntoView({behavior:'smooth',block:'center'})}
-  });
-  if(ov.costMonth&&ov.costMonth.length){
-    const ch=echarts.init(document.getElementById('costChart'),null,{renderer:'canvas'});
-    ch.setOption({backgroundColor:'transparent',grid:{left:48,right:16,top:24,bottom:28},
-      tooltip:{trigger:'axis',backgroundColor:'#0e1d33',borderColor:'#1d3a5c',textStyle:{color:'#d8e8f5'}},
-      xAxis:{type:'category',data:ov.costMonth.map(x=>x.month),axisLabel:{color:'#6f8bab'},axisLine:{lineStyle:{color:'#1d3a5c'}}},
-      yAxis:{type:'value',axisLabel:{color:'#6f8bab',formatter:v=>v.toFixed(2)},splitLine:{lineStyle:{color:'rgba(29,58,92,.4)'}}},
-      series:[{type:'line',data:ov.costMonth.map(x=>x.cost),smooth:true,symbolSize:7,
-        lineStyle:{color:'#00e5ff',width:2},itemStyle:{color:'#00e5ff'},
-        areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,229,255,.3)'},{offset:1,color:'rgba(0,229,255,0)'}])},
-        label:{show:true,color:'#8fe8ff',fontSize:10,formatter:p=>p.value.toFixed(4)}}]
-    });
-    window.addEventListener('resize',()=>ch.resize());
-  }
-}
+  </div>
+  <div class="col" style="flex:0 0 320px">
+    <div class="panel detail">
+      <div class="ptitle">工艺参数快照</div>
+      <div id="procDetail"></div>
+    </div>
+  </div>
+</div>
+</main>
 
-/* ---- 表数据 ---- */
-async function openTable(id){
-  state.view='table';state.tid=id;state.page=1;state.sortCol=null;state.search='';
-  const t=tableById[id];
-  document.getElementById('crumb').textContent=`${t.name}（表${id}）`;
-  document.getElementById('homeNav').classList.remove('active');
-  document.getElementById('content').innerHTML=`<div class="tbl-head"><div class="left">
-    <h2>${esc(t.name)}</h2><span class="meta">表 ${id} · ${t.cnt} 行 · ${t.fields.length} 字段</span></div>
-    <div class="tbl-tools"><input id="rowSearch" placeholder="🔍 在本表数据中搜索…" style="width:210px">
-    <select id="pageSize"><option value="50">每页50行</option><option value="100">每页100行</option><option value="200">每页200行</option></select></div></div>
-    <div id="tblArea" class="loading">正在加载表 ${id} 数据…</div>`;
-  buildNav();
-  document.getElementById('rowSearch').oninput=e=>{state.search=e.target.value.toLowerCase();state.page=1;renderTable()};
-  document.getElementById('pageSize').onchange=e=>{state.pageSize=Number(e.target.value);state.page=1;renderTable()};
+<footer>
+  <div class="ftag"><span class="dot"></span>实时告警</div>
+  <div class="alerts" id="alerts"></div>
+</footer>
+</div>
+
+<script>
+const D = window.TWIN_DATA;
+const charts = {};
+function mk(id,opt){ const el=document.getElementById(id); if(!el)return; const c=echarts.init(el); c.setOption(opt); charts[id]=c; }
+const axisBase={axisLine:{lineStyle:{color:'rgba(126,155,196,.3)'}},axisLabel:{color:'#7e9bc4',fontSize:10},splitLine:{lineStyle:{color:'rgba(126,155,196,.1)'}}};
+function money(v){return Number(v).toFixed(4)}
+
+// 时钟
+function tick(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('zh-CN',{hour12:false});}
+setInterval(tick,1000);tick();
+document.getElementById('ddate').textContent=D.meta.dataDate;
+
+// KPI
+const kpiHtml=[
+  {k:'12月产量',v:(D.kpi.decOutput/10000).toFixed(1),u:'万条',c:'cyan',d:'11月 '+(D.kpi.novOutput/10000).toFixed(0)+' 万条'},
+  {k:'方底袋成本',v:money(D.kpi.latestCost),u:'元/条',c:D.kpi.costChange<0?'green':'amber',d:'环比 '+(D.kpi.costChange>0?'+':'')+D.kpi.costChange+'%'},
+  {k:'3.5万条班产占比',v:D.kpi.banRatio,u:'%',c:'cyan',d:'2026-12'},
+  {k:'热封电耗',v:D.kpi.heatPower,u:'kWh/万条',c:'cyan',d:'11月均值'},
+  {k:'运行机台',v:D.kpi.runCount+'/'+D.kpi.totalMachines,u:'台',c:'green',d:D.kpi.stopCount+' 台停机'},
+  {k:'废品率预警',v:D.kpi.warnCount,u:'台',c:D.kpi.warnCount?'amber':'green',d:'参考线 0.7%'},
+].map(x=>`<div class="kpi"><div class="k">${x.k}</div><div class="v ${x.c}">${x.v}<span class="u">${x.u}</span></div><div class="d">${x.d}</div></div>`).join('');
+document.getElementById('kpiGrid').innerHTML=kpiHtml;
+document.getElementById('kpiGrid2').innerHTML=kpiHtml;
+
+// 成本走势
+mk('costTrend',{
+  grid:{left:44,right:12,top:20,bottom:26},
+  tooltip:{trigger:'axis',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11}},
+  xAxis:{type:'category',data:D.costMonth.map(x=>x.month.replace('2026-','')+'月'),...axisBase},
+  yAxis:{type:'value',min:0.65,max:0.80,...axisBase,axisLabel:{...axisBase.axisLabel,formatter:v=>v.toFixed(2)}},
+  series:[{type:'line',data:D.costMonth.map(x=>+x.cost.toFixed(4)),smooth:true,symbol:'circle',symbolSize:6,
+    lineStyle:{color:'#37c2ff',width:2.5},itemStyle:{color:'#37c2ff'},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(55,194,255,.35)'},{offset:1,color:'rgba(55,194,255,0)'}])},
+    markPoint:{data:[{type:'max',name:'最高'},{type:'min',name:'最低'}],label:{color:'#fff',fontSize:9},itemStyle:{color:'#1a7fd4'}}}]
+});
+
+// 成本结构
+mk('costPie',{
+  tooltip:{trigger:'item',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11},formatter:p=>`${p.name}<br/>${money(p.value)} 元/条 (${p.percent}%)`},
+  series:[{type:'pie',radius:['42%','68%'],center:['50%','52%'],
+    label:{color:'#7e9bc4',fontSize:9,formatter:'{b}\n{d}%'},labelLine:{lineStyle:{color:'rgba(126,155,196,.4)'}},
+    itemStyle:{borderColor:'#0a1428',borderWidth:2},
+    data:D.costStructure.items.map((it,i)=>({...it,itemStyle:{color:['#37c2ff','#1a7fd4','#2ee6a8','#ffb547','#8b6ff0','#4a90d9','#5fb8c8','#c98a4b','#7e9bc4'][i]}}))}]
+});
+
+// 分机台成本
+mk('mcCost',{
+  grid:{left:44,right:12,top:16,bottom:24},
+  tooltip:{trigger:'axis',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11}},
+  xAxis:{type:'category',data:D.machineCost.list.map(x=>x.name),...axisBase},
+  yAxis:{type:'value',min:0.68,max:0.74,...axisBase,axisLabel:{...axisBase.axisLabel,formatter:v=>v.toFixed(2)}},
+  series:[{type:'bar',data:D.machineCost.list.map(x=>+x.cost.toFixed(4)),barWidth:'55%',
+    itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#37c2ff'},{offset:1,color:'#1a7fd4'}]),borderRadius:[3,3,0,0]}}]
+});
+
+// 月度成本构成堆叠 + 产量
+mk('costStack',{
+  grid:{left:50,right:56,top:40,bottom:30},
+  legend:{top:6,textStyle:{color:'#7e9bc4',fontSize:10},data:['印刷布','分切机','动力','职工薪酬','折旧','制造费用','产量']},
+  tooltip:{trigger:'axis',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11}},
+  xAxis:{type:'category',data:D.costMonth.map(x=>x.month.replace('2026-','')+'月'),...axisBase},
+  yAxis:[{type:'value',name:'元/条',...axisBase,axisLabel:{...axisBase.axisLabel,formatter:v=>v.toFixed(2)}},
+         {type:'value',name:'万条',...axisBase,splitLine:{show:false},axisLabel:{...axisBase.axisLabel,formatter:v=>v}}],
+  series:[
+    {name:'印刷布',type:'bar',stack:'c',data:D.costMonth.map(x=>+x.printCost.toFixed(4)),itemStyle:{color:'#37c2ff'}},
+    {name:'分切机',type:'bar',stack:'c',data:D.costMonth.map(x=>+x.cutCost.toFixed(4)),itemStyle:{color:'#1a7fd4'}},
+    {name:'动力',type:'bar',stack:'c',data:D.costMonth.map(x=>+x.powerCost.toFixed(4)),itemStyle:{color:'#2ee6a8'}},
+    {name:'职工薪酬',type:'bar',stack:'c',data:D.costMonth.map(x=>+x.salary.toFixed(4)),itemStyle:{color:'#ffb547'}},
+    {name:'折旧',type:'bar',stack:'c',data:D.costMonth.map(x=>+x.deprec.toFixed(4)),itemStyle:{color:'#8b6ff0'}},
+    {name:'制造费用',type:'bar',stack:'c',data:D.costMonth.map(x=>+(x.overhead+x.parts+x.aux+x.labor).toFixed(4)),itemStyle:{color:'#5a6b82'}},
+    {name:'产量',type:'line',yAxisIndex:1,data:D.costMonth.map(x=>Math.round(x.output/10000)),smooth:true,lineStyle:{color:'#ff5470',width:2},itemStyle:{color:'#ff5470'}}
+  ]
+});
+
+// 班产占比
+mk('banChart',{
+  grid:{left:40,right:14,top:16,bottom:24},
+  tooltip:{trigger:'axis',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11},formatter:p=>`${p[0].name}<br/>占比 ${p[0].value}%`},
+  xAxis:{type:'category',data:D.banchan.map(x=>x.month.replace('2026-','')+'月'),...axisBase},
+  yAxis:{type:'value',min:50,max:80,...axisBase,axisLabel:{...axisBase.axisLabel,formatter:v=>v+'%'}},
+  series:[{type:'bar',data:D.banchan.map(x=>x.ratio),barWidth:'55%',
+    itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#2ee6a8'},{offset:1,color:'#1a7fd4'}]),borderRadius:[3,3,0,0]},
+    label:{show:true,position:'top',color:'#dceaff',fontSize:9,formatter:'{c}%'}}]
+});
+
+// 电耗
+mk('energyChart',{
+  grid:{left:40,right:14,top:16,bottom:24},
+  tooltip:{trigger:'axis',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11}},
+  xAxis:{type:'category',data:D.energy.map(x=>x.name),...axisBase},
+  yAxis:{type:'value',...axisBase},
+  series:[{type:'bar',data:D.energy.map(x=>x.value),barWidth:'50%',
+    itemStyle:{color:'#ffb547',borderRadius:[3,3,0,0]},label:{show:true,position:'top',color:'#dceaff',fontSize:9}}]
+});
+
+// 机台产量/废品率
+const mc=D.machines.list;
+mk('qtyChart',{
+  grid:{left:50,right:14,top:16,bottom:40},
+  tooltip:{trigger:'axis',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11}},
+  xAxis:{type:'category',data:mc.map(x=>x.name.replace('热封机','#').replace('制袋机','#')),...axisBase,axisLabel:{...axisBase.axisLabel,rotate:35}},
+  yAxis:{type:'value',...axisBase},
+  series:[{type:'bar',data:mc.map(x=>x.qty),barWidth:'55%',
+    itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#37c2ff'},{offset:1,color:'#1a7fd4'}]),borderRadius:[3,3,0,0]}}]
+});
+mk('rateChart',{
+  grid:{left:44,right:14,top:16,bottom:40},
+  tooltip:{trigger:'axis',backgroundColor:'rgba(8,22,46,.95)',borderColor:'#37c2ff',textStyle:{color:'#dceaff',fontSize:11}},
+  xAxis:{type:'category',data:mc.map(x=>x.name),...axisBase,axisLabel:{...axisBase.axisLabel,rotate:35,fontSize:9}},
+  yAxis:{type:'value',max:1.2,...axisBase,axisLabel:{...axisBase.axisLabel,formatter:v=>v+'%'}},
+  series:[{type:'bar',data:mc.map(x=>({value:x.rate,itemStyle:{color:x.rate>0.7?'#ffb547':'#2ee6a8',borderRadius:[3,3,0,0]}})),barWidth:'55%',
+    markLine:{silent:true,data:[{yAxis:0.7,label:{formatter:'参考 0.7%',color:'#ff5470',fontSize:9},lineStyle:{color:'#ff5470',type:'dashed'}}]}}]
+});
+
+// 机台列表
+function devHtml(list){return list.map((m,i)=>`<div class="dev" data-i="${i}"><span class="st ${m.status}"></span><span class="nm">${m.name}</span><span class="qty">${(m.qty/10000).toFixed(2)}万</span><span class="rt ${m.rate>0.7?'hi':''}">${m.rate}%</span></div>`).join('')}
+document.getElementById('devList').innerHTML=devHtml(mc);
+document.getElementById('devList2').innerHTML=devHtml(mc);
+
+// 详情
+const stTxt={run:'运行中',warn:'废品率预警',stop:'停机'};
+function showDetail(i){
+  const m=mc[i];
+  document.querySelectorAll('.dev').forEach(d=>d.classList.toggle('sel',+d.dataset.i===i));
+  document.getElementById('devDetail').innerHTML=`
+    <div class="st-badge ${m.status}">${stTxt[m.status]}</div>
+    <div class="line"><span>机台</span><b>${m.name}</b></div>
+    <div class="line"><span>日期</span><b>${D.machines.date}</b></div>
+    <div class="line"><span>当日产量</span><b>${m.qty.toLocaleString()} 条</b></div>
+    <div class="line"><span>操作废品</span><b>${m.scrap} 条</b></div>
+    <div class="line"><span>操作废品率</span><b style="color:${m.rate>0.7?'#ffb547':'#2ee6a8'}">${m.rate}%</b></div>
+    <div class="line"><span>数据来源</span><b style="font-size:10px">表116 热封-废品率</b></div>`;
+  const key=m.name.replace('热封机','制袋机');
+  const p=D.process.machines[key];
+  let ph='<div style="color:#7e9bc4;font-size:11px;padding:10px 0">该机台在制袋机日报（表276）中无对应班次记录</div>';
+  if(p){
+    ph=`<div class="st-badge run">${D.process.date} 班次均值</div>
+      <div class="line"><span>净产量</span><b>${p.net.toLocaleString()} 条</b></div>
+      <div class="line"><span>废品率</span><b>${(p.rate*100).toFixed(2)}%</b></div>
+      <div class="line"><span>速度</span><b>${p.speed} 包/分</b></div>
+      <div class="line"><span>阀页温度</span><b>${p.valveT} ℃</b></div>
+      <div class="line"><span>阀页风压</span><b>${p.valveP}</b></div>
+      <div class="line"><span>下底温度1/2</span><b>${p.botT1}/${p.botT2} ℃</b></div>`;
+  }
+  document.getElementById('procDetail').innerHTML=ph;
+}
+document.querySelectorAll('.dev').forEach(d=>d.addEventListener('click',()=>showDetail(+d.dataset.i)));
+const defIdx=Math.max(0,mc.findIndex(m=>m.name==='5#热封机'));
+showDetail(defIdx);
+
+// 告警通栏
+document.getElementById('alerts').innerHTML=D.alerts.map(a=>`<span class="${a.level}"><b>[${a.target}]</b> ${a.text}</span>`).join('');
+
+// 视图切换
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById(b.dataset.v).classList.add('on');
+  setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),50);
+}));
+
+// ===== 3D 场景 =====
+let scene,camera,renderer,meshes=[],autoRot=false,raycaster,mouse;
+function initScene(){
+  const box=document.getElementById('scene');
+  const w=box.clientWidth,h=box.clientHeight;
+  scene=new THREE.Scene();
+  scene.fog=new THREE.FogExp2(0x08152c,0.012);
+  camera=new THREE.PerspectiveCamera(45,w/h,1,1000);
+  camera.position.set(0,26,42);camera.lookAt(0,2,0);
   try{
-    const resp=await fetch('data/'+id+'.json');
-    if(!resp.ok) throw new Error('HTTP '+resp.status);
-    state.rows=await resp.json();
-    renderTable();
-  }catch(err){
-    document.getElementById('tblArea').innerHTML=`<div class="empty">数据加载失败：${esc(err.message)}</div>`;
+    renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  }catch(e){
+    // WebGL 不可用时的 2.5D 降级方案
+    initFallback();
+    return;
   }
-}
-
-function getCols(){
-  const t=tableById[state.tid];
-  return t.fields.map(f=>f.n).filter(n=>n&&n!=='__id');
-}
-function applyFilter(){
-  const q=state.search;
-  let rows=state.rows;
-  if(q){rows=rows.filter(r=>Object.values(r).some(v=>String(fmt(v)).toLowerCase().includes(q)))}
-  state.filtered=rows;
-  if(state.sortCol){
-    const c=state.sortCol,d=state.sortDir;
-    rows=[...rows].sort((a,b)=>{
-      const va=a[c],vb=b[c];
-      if(isNum(va)&&isNum(vb)) return (Number(va)-Number(vb))*d;
-      return String(fmt(va)).localeCompare(String(fmt(vb)),'zh-CN')*d;
+  renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  box.appendChild(renderer.domElement);
+  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
+  // 灯光
+  scene.add(new THREE.AmbientLight(0x5a7fb0,0.9));
+  const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(20,40,20);scene.add(dl);
+  const pl=new THREE.PointLight(0x37c2ff,1.2,100);pl.position.set(0,20,0);scene.add(pl);
+  // 地面网格
+  const grid=new THREE.GridHelper(60,30,0x1a5a8c,0x103a5c);grid.position.y=0;scene.add(grid);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshBasicMaterial({color:0x0a1c38,transparent:true,opacity:0.5}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-0.1;scene.add(floor);
+  // 车间基座
+  const base=new THREE.Mesh(new THREE.BoxGeometry(52,0.4,26),new THREE.MeshStandardMaterial({color:0x122a4a,metalness:0.3,roughness:0.7,transparent:true,opacity:0.7}));
+  base.position.set(0,0.1,0);scene.add(base);
+  // 9台设备，3行3列
+  const colors={run:0x2ee6a8,warn:0xffb547,stop:0x5a6b82};
+  mc.forEach((m,i)=>{
+    const col=i%3,row=Math.floor(i/3);
+    const x=(col-1)*15,z=(row-1)*9;
+    const g=new THREE.Group();g.position.set(x,0,z);
+    // 机身
+    const body=new THREE.Mesh(new THREE.BoxGeometry(6,3.2,3.6),new THREE.MeshStandardMaterial({color:0x1c3d63,metalness:0.6,roughness:0.4}));
+    body.position.y=1.8;g.add(body);
+    // 顶部状态灯
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(6.2,0.35,3.8),new THREE.MeshStandardMaterial({color:colors[m.status],emissive:colors[m.status],emissiveIntensity:0.7}));
+    lamp.position.y=3.6;g.add(lamp);
+    // 传送带示意
+    const belt=new THREE.Mesh(new THREE.BoxGeometry(6.5,0.2,1.2),new THREE.MeshStandardMaterial({color:0x2a5a88,metalness:0.5}));
+    belt.position.set(0,1.0,2.2);g.add(belt);
+    // 支柱
+    [-2.4,2.4].forEach(px=>{
+      const leg=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.6,0.4),new THREE.MeshStandardMaterial({color:0x1c3d63}));
+      leg.position.set(px,0.4,0);g.add(leg);
     });
-    state.filtered=rows;
-  }
+    g.userData={index:i,baseColor:colors[m.status],lamp:lamp};
+    body.userData=g.userData;lamp.userData=g.userData;
+    scene.add(g);meshes.push(body,lamp);
+    // 标签精灵
+    const label=makeLabel(`${i+1}#\n${m.qty? (m.qty/10000).toFixed(1)+'万':''}`);
+    label.position.set(x,5.2,z);scene.add(label);
+  });
+  // 标题地板文字用标签
+  const t=makeLabel('热 封 车 间',56);t.position.set(0,0.5,14);scene.add(t);
+  animate();
+  // 交互
+  renderer.domElement.addEventListener('mousemove',e=>{
+    const r=renderer.domElement.getBoundingClientRect();
+    mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
+    raycaster.setFromCamera(mouse,camera);
+    const hit=raycaster.intersectObjects(meshes);
+    renderer.domElement.style.cursor=hit.length?'pointer':'default';
+    if(hit.length){showTip(e,hit[0].object.userData.index);}else{hideTip();}
+  });
+  renderer.domElement.addEventListener('click',e=>{
+    raycaster.setFromCamera(mouse,camera);
+    const hit=raycaster.intersectObjects(meshes);
+    if(hit.length){const i=hit[0].object.userData.index;showDetail(i);highlight(i);}
+  });
+  window.addEventListener('resize',()=>{
+    camera.aspect=box.clientWidth/box.clientHeight;camera.updateProjectionMatrix();
+    renderer.setSize(box.clientWidth,box.clientHeight);
+    Object.values(charts).forEach(c=>c.resize());
+  });
 }
-function renderTable(){
-  applyFilter();
-  const area=document.getElementById('tblArea');
-  const cols=getCols(), rows=state.filtered;
-  const total=rows.length, pages=Math.max(1,Math.ceil(total/state.pageSize));
-  if(state.page>pages) state.page=pages;
-  const start=(state.page-1)*state.pageSize, pageRows=rows.slice(start,start+state.pageSize);
-  let html=`<div class="tblwrap"><table class="dt"><thead><tr><th class="rownum">#</th>`;
-  cols.forEach(c=>{
-    const ty=(tableById[state.tid].fields.find(f=>f.n===c)||{}).t||'';
-    const s=state.sortCol===c?`<span class="sort">${state.sortDir>0?'▲':'▼'}</span>`:'';
-    html+=`<th data-col="${esc(c)}">${esc(c)}<span class="ty">${esc(ty)}</span>${s}</th>`;
+// WebGL 不可用时的 2.5D 等轴车间降级视图
+function initFallback(){
+  const box=document.getElementById('scene');
+  const colors={run:'#2ee6a8',warn:'#ffb547',stop:'#5a6b82'};
+  let html=`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1200px">
+    <div style="transform:rotateX(52deg) rotateZ(-45deg);display:grid;grid-template-columns:repeat(3,1fr);gap:26px;padding:40px;
+      background:linear-gradient(135deg,rgba(18,42,74,.6),rgba(8,20,42,.4));border:1px solid rgba(80,150,220,.25);border-radius:12px;
+      box-shadow:0 0 60px rgba(30,100,180,.15)">`;
+  mc.forEach((m,i)=>{
+    const c=colors[m.status];
+    html+=`<div class="fbdev" data-i="${i}" style="width:150px;height:110px;background:linear-gradient(145deg,#1c3d63,#122a4a);
+      border:2px solid ${c};border-radius:8px;position:relative;cursor:pointer;box-shadow:0 0 18px ${c}55,inset 0 0 20px rgba(0,0,0,.3);
+      transform:translateZ(0);transition:.2s">
+      <div style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:60%;height:8px;background:${c};border-radius:4px;box-shadow:0 0 14px ${c}"></div>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#dceaff">
+        <div style="font-size:15px;font-weight:700;transform:rotateZ(45deg) rotateX(-52deg)">${i+1}#</div>
+        <div style="font-size:10px;color:#7e9bc4;margin-top:4px;transform:rotateZ(45deg) rotateX(-52deg)">${m.qty?(m.qty/10000).toFixed(1)+'万条':'停机'}</div>
+        <div style="font-size:10px;color:${m.rate>0.7?'#ffb547':'#2ee6a8'};margin-top:2px;transform:rotateZ(45deg) rotateX(-52deg)">废品 ${m.rate}%</div>
+      </div></div>`;
   });
-  html+='</tr></thead><tbody>';
-  pageRows.forEach((r,i)=>{
-    html+=`<tr><td class="rownum">${start+i+1}</td>`;
-    cols.forEach(c=>{const v=r[c];html+=`<td class="${typeof v==='number'?'num':''}" title="${esc(fmt(v))}">${esc(fmt(v))}</td>`});
-    html+='</tr>';
+  html+=`</div></div>`;
+  box.innerHTML=html;
+  box.querySelectorAll('.fbdev').forEach(el=>{
+    el.addEventListener('click',()=>{showDetail(+el.dataset.i);});
+    el.addEventListener('mouseenter',e=>{el.style.boxShadow='0 0 30px #37c2ff, inset 0 0 20px rgba(0,0,0,.3)';});
+    el.addEventListener('mouseleave',()=>{el.style.boxShadow='';});
   });
-  html+=`</tbody></table></div>`;
-  if(!total) html=`<div class="empty">没有匹配的数据</div>`;
-  html+=`<div class="pager"><span>共 <b style="color:var(--cyan)">${total}</b> 行 · 第 ${state.page}/${pages} 页</span>
-    <div class="btns"><button id="pFirst" ${state.page<=1?'disabled':''}>«</button>
-    <button id="pPrev" ${state.page<=1?'disabled':''}>‹ 上一页</button>
-    <input id="pInput" value="${state.page}"><span>/ ${pages}</span>
-    <button id="pNext" ${state.page>=pages?'disabled':''}>下一页 ›</button>
-    <button id="pLast" ${state.page>=pages?'disabled':''}>»</button></div></div>`;
-  area.innerHTML=html;
-  area.classList.remove('loading');
-  area.querySelectorAll('th[data-col]').forEach(th=>th.onclick=()=>{
-    const c=th.dataset.col;
-    if(state.sortCol===c) state.sortDir*=-1; else {state.sortCol=c;state.sortDir=1}
-    renderTable();
-  });
-  const go=p=>{state.page=Math.max(1,Math.min(pages,p));renderTable()};
-  document.getElementById('pFirst').onclick=()=>go(1);
-  document.getElementById('pPrev').onclick=()=>go(state.page-1);
-  document.getElementById('pNext').onclick=()=>go(state.page+1);
-  document.getElementById('pLast').onclick=()=>go(pages);
-  document.getElementById('pInput').onchange=e=>go(Number(e.target.value)||1);
+  document.getElementById('sceneSub').textContent='等轴视图 · 点击机台查看详情 · WebGL 未启用已切换兼容模式';
 }
+function makeLabel(text,size=34){
+  const c=document.createElement('canvas');c.width=256;c.height=128;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='rgba(55,194,255,.95)';ctx.font=`bold ${size}px "PingFang SC"`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const lines=String(text).split('\n');
+  lines.forEach((l,i)=>ctx.fillText(l,128,64+(i-(lines.length-1)/2)*38));
+  const tex=new THREE.CanvasTexture(c);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(6,3,1);return sp;
+}
+function showTip(e,i){
+  const m=mc[i],tip=document.getElementById('tip');
+  const box=document.getElementById('scene').getBoundingClientRect();
+  tip.innerHTML=`<div class="tt">${m.name}</div>
+    <div class="row"><span>当日产量</span><b>${m.qty.toLocaleString()} 条</b></div>
+    <div class="row"><span>操作废品率</span><b style="color:${m.rate>0.7?'#ffb547':'#2ee6a8'}">${m.rate}%</b></div>
+    <div class="row"><span>状态</span><b>${stTxt[m.status]}</b></div>`;
+  tip.style.display='block';
+  let x=e.clientX-box.left+16,y=e.clientY-box.top+16;
+  if(x>box.width-210)x-=220;if(y>box.height-140)y-=150;
+  tip.style.left=x+'px';tip.style.top=y+'px';
+}
+function hideTip(){document.getElementById('tip').style.display='none'}
+function highlight(i){
+  meshes.forEach(mesh=>{
+    if(mesh.material&&mesh.material.emissive!==undefined){
+      const idx=mesh.userData.index;
+      mesh.material.emissive.setHex(idx===i?0x37c2ff:0x000000);
+      mesh.material.emissiveIntensity=idx===i?0.4:0;
+    }
+  });
+}
+function animate(){
+  requestAnimationFrame(animate);
+  if(autoRot){scene.rotation.y+=0.002;}
+  renderer.render(scene,camera);
+}
+document.getElementById('btnReset').onclick=()=>{if(!camera)return;camera.position.set(0,26,42);camera.lookAt(0,2,0);if(scene)scene.rotation.y=0;};
+document.getElementById('btnRot').onclick=()=>{autoRot=!autoRot;};
 
-/* ---- 初始化 ---- */
-document.getElementById('homeNav').onclick=()=>{showHome();buildNav()};
-document.getElementById('navSearch').oninput=e=>buildNav(e.target.value);
-function clock(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-CN',{hour12:false})}
-setInterval(clock,1000);clock();
-document.getElementById('footInfo').textContent=`${OV.sysTotalTables}张表 · ${(OV.sysTotalRows/10000).toFixed(1)}万行 · ${OV.genTime||''}`;
-// 支持 URL hash 直达表页：#table=223
-const m=location.hash.match(/table=(\d+)/);
-if(m && tableById[Number(m[1])]) openTable(Number(m[1])); else showHome();
-buildNav();
+// 启动
+window.addEventListener('load',()=>{
+  initScene();
+  setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),100);
+  // hash 直达：#v=cost / #v=device
+  const h=location.hash.match(/v=(\w+)/);
+  if(h){const btn=document.querySelector(`.nav button[data-v="v-${h[1]}"]`);if(btn)btn.click();}
+});
 </script>
 </body>
 </html>
